@@ -5,8 +5,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
-  # 생성되는 프로젝트의 워크플로 (template/.github)
+  # 생성되는 프로젝트의 워크플로. github-actions 는 directory 가 / 일 때만 .github/workflows 를 찾고,
+  # 그 밖에는 directory 바로 아래의 *.yml 만 읽으므로 워크플로 디렉터리를 직접 적는다.
   - package-ecosystem: github-actions
-    directory: /template
+    directory: /template/.github/workflows
     schedule:
       interval: monthly
