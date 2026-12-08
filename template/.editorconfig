@@ -1,0 +1,18 @@
+# ktlint 설정 (make lint·make format·편집 훅·pre-commit 이 같이 쓴다. ktlint 버전은 .mise.toml). 스타일은 Android Kotlin 스타일 가이드.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+indent_size = 4
+indent_style = space
+max_line_length = 120
+ktlint_code_style = android_studio
+# @Composable 함수는 PascalCase, 테스트 함수는 백틱 한국어 이름을 쓴다
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# 이 앱의 패키지 import 를 맨 앞 그룹으로 둔다 (패키지 이름과 상관없이 생성 직후 정렬이 맞도록)
+ij_kotlin_imports_layout = __PACKAGE__.**, *, java.**, javax.**, kotlin.**, ^

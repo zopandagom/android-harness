@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  # gradle/libs.versions.toml 과 build-logic 의 의존성. Kotlin 은 Hilt 가 지원하는 버전까지만 올린다 (libs.versions.toml 주석).
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      androidx:
+        patterns: ["androidx.*"]
+      kotlin-toolchain:
+        patterns: ["org.jetbrains.kotlin*", "com.google.devtools.ksp*", "com.google.dagger*"]

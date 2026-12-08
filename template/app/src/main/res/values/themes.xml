@@ -1,0 +1,4 @@
+<resources>
+    <!-- 화면 색·글꼴은 Compose 의 MaterialTheme 이 맡는다. 이 테마는 창(상태 표시줄 등)만 정한다. -->
+    <style name="Theme.__APP_NAME__" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

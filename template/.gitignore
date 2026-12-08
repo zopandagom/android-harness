@@ -1,0 +1,27 @@
+# Gradle·Android 빌드 결과
+.gradle/
+.kotlin/
+build/
+local.properties
+*.apk
+*.aab
+
+# Android Studio
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 서명 키는 커밋하지 않는다
+*.jks
+*.keystore
+
+# macOS
+.DS_Store
+
+# Claude Code 개인 설정 (레포 설정은 .claude/settings.json)
+.claude/settings.local.json
+
+# 팀 구현 설계·지적 기록과 구현자 빌드 로그 (CONVENTIONS §6 "팀 구현")
+.claude/team/

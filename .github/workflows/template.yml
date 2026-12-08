@@ -1,0 +1,29 @@
+name: Template
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: template-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 템플릿으로 샘플 앱을 실제로 만들어 lint·빌드·테스트까지 돌린다 (scripts/test-template.sh).
+  # 루트 .mise.toml 은 template/.mise.toml 을 가리키는 심볼릭 링크라 생성된 앱과 같은 JDK·ktlint 가 설치된다.
+  # ubuntu 러너에는 Android SDK 가 있고 ANDROID_HOME 이 잡혀 있다.
+  generate-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v5
+      - uses: gradle/actions/setup-gradle@v6
+      - name: 템플릿 생성 · lint · 빌드 · 테스트
+        run: scripts/test-template.sh
