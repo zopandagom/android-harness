@@ -122,7 +122,7 @@ UI 변경은 화면에 보이는 것이 바뀌는 변경이다: `git diff --name
    url=$(gh gist create <dir>/README.md --desc "<레포> <브랜치> 스크린샷")   # 기본이 비밀 Gist
    id=${url##*/}
    git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q "https://gist.github.com/$id.git" <dir>/gist
-   cp <dir>/*.png <dir>/*.gif <dir>/gist/ 2>/dev/null
+   find <dir> -maxdepth 1 \( -name '*.png' -o -name '*.gif' \) -exec cp {} <dir>/gist/ \;   # 글롭은 zsh 에서 맞는 파일이 없으면 명령 전체가 실패한다
    git -C <dir>/gist add -A && git -C <dir>/gist commit -q -m "스크린샷"
    git -C <dir>/gist -c credential.helper= -c credential.helper='!gh auth git-credential' push -q
    sha=$(git -C <dir>/gist rev-parse HEAD)
