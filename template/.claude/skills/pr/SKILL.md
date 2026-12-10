@@ -115,7 +115,7 @@ UI 변경은 화면에 보이는 것이 바뀌는 변경이다: `git diff --name
    ffmpeg -loglevel error -y -i <dir>/rec.mp4 -vf "setpts=PTS/10,fps=20,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" -loop 0 <dir>/02-transition.gif
    ```
    찍은 이미지는 Read 로 열어 원하는 상태인지, 개인 데이터가 없는지 확인한다.
-5. 올리기: 사용자 계정의 비밀 Gist 하나에 PR 의 이미지를 모은다 (열린 PR 모드에서 본문에 이미 Gist 주소가 있으면 그 Gist 를 받아 파일을 더한다). 이미지는 레포(어느 브랜치든)에 커밋하지 않는다. `gh auth status` 의 토큰 범위에 `gist` 가 없으면 스크린샷 없이 진행하고, 보고에 `gh auth refresh -h github.com -s gist` 를 안내한다.
+5. 올리기: 사용자 계정의 비밀 Gist 하나에 PR 의 이미지를 모은다 (열린 PR 모드에서 본문에 이미 Gist 주소가 있으면 그 Gist 를 받아 파일을 더한다). 이미지는 레포(어느 브랜치든)에 커밋하지 않는다. 비밀 Gist 는 주소를 아는 누구나 로그인 없이 볼 수 있으므로, `gh repo view --json visibility --jq .visibility` 가 `PUBLIC` 이 아니면 올리기 전에 "비공개 레포의 화면이 주소를 아는 사람에게 보일 수 있다"고 알리고 올릴지 묻는다 (거절하면 스크린샷 없이 진행한다). `gh auth status` 의 토큰 범위에 `gist` 가 없으면 스크린샷 없이 진행하고, 보고에 `gh auth refresh -h github.com -s gist` 를 안내한다.
    ```bash
    user=$(gh api user --jq .login)
    printf '# %s PR 스크린샷\n' "$(gh repo view --json nameWithOwner --jq .nameWithOwner)" > <dir>/README.md
