@@ -29,11 +29,28 @@ flowchart TD
 | 1 | 화면 상태는 ViewModel 이 `StateFlow<<Name>UiState>` 하나로 공개한다(읽기 전용). 바꿀 수 있는 상태(`MutableStateFlow`·`MutableState` 등)는 `private` 이다 | lint `ExposedMutableViewModelState` |
 | 2 | 화면은 ViewModel 의 **이벤트 함수**만 호출한다. 이름은 "무슨 일이 일어났는가"로 짓는다: `screenShown()`, `startButtonTapped()`, `queryChanged(query)` | 리뷰 |
 | 3 | 화면은 `<Name>Route`(ViewModel 을 받아 `collectAsStateWithLifecycle()` 로 구독하고 이벤트를 연결)와 `<Name>Screen`(UiState 와 콜백만 받음)으로 나눈다. `<Name>Screen` 에 ViewModel 을 넘기지 않는다 | 리뷰 |
-| 4 | 부수효과(저장, 시스템 서비스, 백그라운드 작업)는 데이터 레이어의 Repository 구현에서만 실행한다. ViewModel 은 `viewModelScope` 에서 Repository 를 부르고, composable 에서 직접 실행하지 않는다 | 모듈 경계 검사(부수효과 라이브러리), 리뷰 |
+| 4 | 부수효과(저장, 시스템 서비스, 백그라운드 작업)는 데이터 레이어의 Repository 구현에서만 실행한다. ViewModel 은 `viewModelScope` 에서 Repository 를 부르고, composable 에서 직접 실행하지 않는다. 예외: 표시 방식을 고르려고 환경 값을 읽기만 하는 것 (아래 "읽기 전용 환경 조회") | 모듈 경계 검사(부수효과 라이브러리), 리뷰 |
 | 5 | ViewModel 작업은 `viewModelScope` 에서, 화면 구독은 `collectAsStateWithLifecycle()` 로 한다. `GlobalScope` 와 메인 스레드를 막는 작업은 쓰지 않는다 | 리뷰 |
 | 6 | ViewModel 끼리 직접 참조하지 않는다. 화면 간 흐름은 `:app` 이 조립하거나 공유 Repository 를 거친다 | 모듈 경계 검사 (Feature 끼리 의존 금지) |
 | 7 | ViewModel 은 Hilt 가 만든다(`@HiltViewModel` + `hiltViewModel()`). 화면 안에서 생성자로 만들지 않는다 | 리뷰 |
 | 8 | 화면 전용 일시 상태(애니메이션, 포커스, 시트 표시 여부)는 composable 의 `remember`·`rememberSaveable` 로 둬도 된다. 저장·외부로 남지 않으므로 규칙 4 의 부수효과가 아니다. 비즈니스 의미가 있으면 ViewModel 로 옮긴다 | 리뷰 |
+
+### 읽기 전용 환경 조회 (규칙 4 의 예외)
+화면은 기기 환경 값을 직접 읽어 **표시 방식**(문구·레이아웃·움직임·대비)을 고를 수 있다. 예: TalkBack 이 켜져 있으면 "끌어 옮기세요" 대신 "눌러 옮기세요"를 보인다. 읽기만 하므로 규칙 4 의 부수효과가 아니다. 강제는 리뷰다.
+
+| 허용 (대표 목록) | 읽는 방법 |
+|---|---|
+| 접근성 서비스 켜짐 (TalkBack 등 터치 탐색, 스위치 제어) | `AccessibilityManager.isEnabled`·`isTouchExplorationEnabled` |
+| 글꼴 크기 | `LocalDensity.current.fontScale` |
+| 다크 모드 | `isSystemInDarkTheme()` |
+| 화면 크기·방향 | `LocalConfiguration`, window size class |
+| 레이아웃 방향·로캘 | `LocalLayoutDirection`, `LocalConfiguration.current.locales` |
+| 움직임 줄이기 (애니메이션 배율) | `Settings.Global.ANIMATOR_DURATION_SCALE` 읽기 |
+
+- 범위는 아래를 모두 만족하는 것이다: 읽기만 한다(설정 쓰기, 리스너·콜백·브로드캐스트 등록 같은 구독 등록을 하지 않는다), 권한이 필요 없다, 읽은 값은 표시 방식을 고르는 데만 쓰고 저장·비즈니스 판단(ViewModel 의 상태 전이, Repository 호출 여부)에 쓰지 않는다.
+- `<Name>Route` 가 읽어 `<Name>Screen` 에 인자(`talkBackEnabled: Boolean` 등)로 넘긴다. `<Name>Screen` 은 상태와 인자만 받으므로 `@Preview`·UI 테스트에서 두 경우를 모두 그려 본다. 공용 UI(UI 라이브러리)는 읽지 않고 인자로 받는다.
+- 값이 바뀌는 것을 따라가야 하면 Compose 가 이미 다시 그려 주는 값(`LocalConfiguration`·`LocalDensity`·`isSystemInDarkTheme()`)을 쓴다. 따라가려면 리스너를 등록해야 하는 값(예: TalkBack 켜고 끄기를 앱이 떠 있는 동안 따라가기)은 지금처럼 데이터 레이어 Repository 가 `Flow` 로 내놓는다.
+- 목록에 없는 값은 위 범위에 맞아도 먼저 제안하고 합의한 뒤 쓴다. 합의하면 docs/PRODUCT.md §3 에 적는다 (CONVENTIONS §6 구조 결정).
 
 ### 예시 (온보딩을 마치는 OnboardingFeature)
 ```kotlin
