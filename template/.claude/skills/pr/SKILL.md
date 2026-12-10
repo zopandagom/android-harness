@@ -159,8 +159,10 @@ git push origin HEAD
 ## 6. CI 지켜보기
 push 했거나 PR 을 만들었으면 CI 가 끝날 때까지 지켜본다. push 하지 않았으면(열린 PR 모드에서 새 커밋 없음) 건너뛴다. 아래 루프는 Bash `run_in_background: true`, `timeout: 3600000`(1시간)으로 띄우고, 끝났다는 알림이 오면 이어 간다. 1시간 안에 끝나지 않으면 남은 체크를 보고에 적는다.
 ```bash
-# push 직후에는 새 head 의 체크가 아직 없을 수 있다. 체크가 생길 때까지 기다린 뒤 모두 끝날 때까지 지켜본다
-for _ in $(seq 30); do n=$(gh pr checks <N> --json name --jq length 2>/dev/null) && [ "${n:-0}" -gt 0 ] && break; sleep 10; done
+# push 직후에는 PR head 가 아직 이전 커밋이거나(이전 head 의 끝난 체크가 보인다) 새 head 의 체크가 없을 수 있다.
+# PR head 가 방금 push 한 커밋이 되고 체크가 생길 때까지 기다린 뒤 모두 끝날 때까지 지켜본다
+head=$(git rev-parse HEAD)
+for _ in $(seq 30); do [ "$(gh pr view <N> --json headRefOid --jq .headRefOid 2>/dev/null)" = "$head" ] && n=$(gh pr checks <N> --json name --jq length 2>/dev/null) && [ "${n:-0}" -gt 0 ] && break; sleep 10; done
 gh pr checks <N> --watch --interval 30 >/dev/null 2>&1
 gh pr checks <N> --json name,workflow,bucket,state,link,startedAt
 ```
