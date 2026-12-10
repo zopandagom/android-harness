@@ -164,10 +164,11 @@ push 했거나 PR 을 만들었으면 CI 가 끝날 때까지 지켜본다. push
 head=$(git rev-parse HEAD)
 for _ in $(seq 30); do [ "$(gh pr view <N> --json headRefOid --jq .headRefOid 2>/dev/null)" = "$head" ] && n=$(gh pr checks <N> --json name --jq length 2>/dev/null) && [ "${n:-0}" -gt 0 ] && break; sleep 10; done
 [ "$(gh pr view <N> --json headRefOid --jq .headRefOid)" = "$head" ] || { echo "HEAD_MISMATCH: 새 head 의 CI 가 아직 시작되지 않음"; exit 0; }
+n=$(gh pr checks <N> --json name --jq length 2>/dev/null); [ "${n:-0}" -gt 0 ] || { echo "NO_CHECKS: 새 head 의 CI 가 아직 시작되지 않음"; exit 0; }
 gh pr checks <N> --watch --interval 30 >/dev/null 2>&1
 gh pr checks <N> --json name,workflow,bucket,state,link,startedAt
 ```
-`HEAD_MISMATCH` 가 나오면(5분 안에 PR head 가 새 커밋이 되지 않았다) 이전 head 의 결과를 보고하지 않고 지켜보기를 멈춰 "새 head 의 CI 가 아직 시작되지 않음"으로 보고한다. `--watch` 의 종료 코드는 쓰지 않고 마지막 JSON 으로 판정한다 (`bucket`: `pass`·`fail`·`pending`·`skipping`·`cancel`).
+`HEAD_MISMATCH`·`NO_CHECKS` 가 나오면(5분 안에 PR head 가 새 커밋이 되지 않았거나, 새 head 에 체크가 생기지 않았다) 이전 head 의 결과를 보고하지 않고 지켜보기를 멈춰 "새 head 의 CI 가 아직 시작되지 않음"으로 보고한다. `--watch` 의 종료 코드는 쓰지 않고 마지막 JSON 으로 판정한다 (`bucket`: `pass`·`fail`·`pending`·`skipping`·`cancel`).
 1. 실패(`fail`·`cancel`)한 체크마다 `link` 의 `/runs/<run id>/` 로 로그를 읽어 원인을 요약한다: 실패한 단계, 오류 원문 몇 줄(파일:줄), 로컬에서 재현할 명령(`make lint`·`make test` 등). `ci-result` 는 다른 잡을 모으는 체크라 원인은 실패한 lint·test 잡에서 찾는다.
    ```bash
    gh run view <run id> --log-failed | tail -n 150
