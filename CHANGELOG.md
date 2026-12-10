@@ -14,7 +14,7 @@
 - **`/pr` 스크린샷**: 스크린샷은 지금처럼 선택이지만, 사용자가 직접 첨부하는 대신 UI 변경이 있으면 Claude 가 에뮬레이터·기기에서 `adb exec-out screencap` 으로 찍고(움직임은 `screenrecord` + ffmpeg GIF), 사용자 계정의 비밀 Gist 에 올려 커밋 SHA 고정 주소를 PR 본문에 넣는다. 찍을 수 없으면 비워 두고 이유를 보고한다 (PR 은 막지 않는다). PR 템플릿 스크린샷 절의 안내와 CONVENTIONS §5 의 스크린샷 행이 바뀌었다.
 
 ### 업데이트 때 할 일
-- 이 플러그인을 프로젝트에서 직접 더했으면 `AndroidLibraryComposeConventionPlugin.kt` 는 양쪽에서 새로 만든 파일 충돌(add/add)로, `build-logic/convention/build.gradle.kts`·`libs.versions.toml` 은 같은 곳을 고친 내용 충돌로 나온다. 하네스 쪽으로 정리하고, PRODUCT 에 적어 둔 "하네스 반영 권고"·리뷰로만 지키던 규칙 줄은 지우거나 ARCHITECTURE·CONVENTIONS 를 가리키게 바꾼다.
+- 이 플러그인을 프로젝트에서 직접 더했으면 `AndroidLibraryComposeConventionPlugin.kt` 는 양쪽에서 새로 만든 파일 충돌(add/add)로, `build-logic/convention/build.gradle.kts`·`libs.versions.toml` 은 같은 곳을 고친 내용 충돌로 나온다. 하네스 쪽으로 정리한다. docs/PRODUCT.md §2·§3 에 이 플러그인·디코딩 예외·환경 조회를 대신하려고 적어 둔 프로젝트 결정·규칙 줄은 지우거나 ARCHITECTURE·CONVENTIONS 의 해당 절을 가리키게 바꾼다.
 - 스크린샷을 올리려면 `gh` 토큰에 `gist` 범위가 있어야 한다 (`gh auth status` 의 Token scopes. 없으면 `gh auth refresh -h github.com -s gist`). 찍으려면 Android SDK 의 에뮬레이터나 연결된 기기, `ffmpeg`(GIF) 가 필요하다.
 
 ## 0.1.2
