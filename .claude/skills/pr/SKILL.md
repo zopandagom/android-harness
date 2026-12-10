@@ -105,10 +105,11 @@ push 했으면 CI(`Template` 의 `generate-and-test`, `Claude Review` 의 `revie
 head=$(git rev-parse HEAD)
 for _ in $(seq 30); do [ "$(gh pr view <N> --json headRefOid --jq .headRefOid 2>/dev/null)" = "$head" ] && n=$(gh pr checks <N> --json name --jq length 2>/dev/null) && [ "${n:-0}" -gt 0 ] && break; sleep 10; done
 [ "$(gh pr view <N> --json headRefOid --jq .headRefOid)" = "$head" ] || { echo "HEAD_MISMATCH: 새 head 의 CI 가 아직 시작되지 않음"; exit 0; }
+n=$(gh pr checks <N> --json name --jq length 2>/dev/null); [ "${n:-0}" -gt 0 ] || { echo "NO_CHECKS: 새 head 의 CI 가 아직 시작되지 않음"; exit 0; }
 gh pr checks <N> --watch --interval 30 >/dev/null 2>&1
 gh pr checks <N> --json name,workflow,bucket,state,link,startedAt
 ```
-- `HEAD_MISMATCH` 가 나오면(5분 안에 PR head 가 새 커밋이 되지 않았다) 이전 head 의 결과를 보고하지 않고 지켜보기를 멈춰 "새 head 의 CI 가 아직 시작되지 않음"으로 보고한다. `--watch` 의 종료 코드는 쓰지 않고 마지막 JSON 의 `bucket`(`pass`·`fail`·`pending`·`skipping`·`cancel`)으로 판정한다.
+- `HEAD_MISMATCH`·`NO_CHECKS` 가 나오면(5분 안에 PR head 가 새 커밋이 되지 않았거나, 새 head 에 체크가 생기지 않았다) 이전 head 의 결과를 보고하지 않고 지켜보기를 멈춰 "새 head 의 CI 가 아직 시작되지 않음"으로 보고한다. `--watch` 의 종료 코드는 쓰지 않고 마지막 JSON 의 `bucket`(`pass`·`fail`·`pending`·`skipping`·`cancel`)으로 판정한다.
 - 실패한 체크는 `link` 의 `/runs/<run id>/` 로 `gh run view <run id> --log-failed | tail -n 150` 을 읽어 원인(실패한 단계, 오류 원문 몇 줄, 로컬 재현 명령 `scripts/test-template.sh` 등)을 요약한다.
 - `review` 가 끝났으면(초안·`claude-review.yml` 변경 PR 제외) §2 "CI 리뷰 결과 모으기" 1~3 으로 지적을 모아 §2-4 처럼 표와 항목별 고칠 방법(또는 보류 이유)을 보인다. 이 단계에서는 고치거나 답하지 않는다. 사용자가 정한 뒤 /pr 을 다시 실행해 처리한다.
 
