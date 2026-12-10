@@ -119,7 +119,7 @@ boundary_check() {
     { echo "FAIL: UI 라이브러리 모듈(harness.android.library.compose)이 컴파일되지 않습니다." >&2; exit 1; }
   violate core/designsystem/build.gradle.kts 'implementation(project(":core:model"))' 'UI 라이브러리는 도메인 값'
   violate core/designsystem/build.gradle.kts 'implementation(project(":core:data"))' 'UI 라이브러리는 도메인 값'
-  violate core/designsystem/build.gradle.kts 'implementation("androidx.datastore:datastore-preferences:1.1.7")' '부수효과 라이브러리'
+  violate core/designsystem/build.gradle.kts 'implementation("androidx.datastore:datastore-preferences:1.1.7")' 'UI 라이브러리는 그릴 값을 인자로'
   rm -rf "$ui"
   mv "$work/settings.orig" "$p/settings.gradle.kts"
 }
