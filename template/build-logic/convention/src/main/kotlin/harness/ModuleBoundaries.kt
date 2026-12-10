@@ -87,10 +87,13 @@ private fun checkExternalDependency(from: Module, coordinate: String): String? =
         "$coordinate: 네트워크 라이브러리는 쓰지 않는다 (docs/PRODUCT.md §2)"
 
     // <<< no-network
-    sideEffectGroups.any { coordinate.startsWith(it) } && from.isUiLayerOrModel() ->
+    sideEffectGroups.any { coordinate.startsWith(it) } && from.isUiLibrary ->
+        "$coordinate: 부수효과 라이브러리는 데이터 레이어(:core:data 등)에서만 쓴다. UI 라이브러리는 그릴 값을 인자로 받는다"
+
+    sideEffectGroups.any { coordinate.startsWith(it) } && from.isFeatureOrModel() ->
         "$coordinate: 부수효과 라이브러리는 데이터 레이어(:core:data 등)에서만 쓴다. Feature 는 Repository 인터페이스에 의존한다"
 
     else -> null
 }
 
-private fun Module.isUiLayerOrModel() = path.startsWith(":feature:") || path == ":core:model" || isUiLibrary
+private fun Module.isFeatureOrModel() = path.startsWith(":feature:") || path == ":core:model"
