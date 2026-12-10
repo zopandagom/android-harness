@@ -23,9 +23,9 @@ agent: Explore
 ## 2. 점검 항목 (우선순위 순)
 
 1. **정확성**: 로직 오류, 누락된 상태 전이(권한 거부·제한, 빈 결과, 실패), 잘못된 비동기 순서.
-2. **코루틴·수명 주기**: `viewModelScope` 밖에서 도는 장기 작업, `GlobalScope`, `collectAsStateWithLifecycle()` 대신 `collectAsState()`, 주입하지 않고 하드코딩한 `Dispatchers`, 메인 스레드를 막는 작업, 취소·재진입 때 남는 상태.
-3. **단방향 흐름**: UiState 가 단일 읽기 전용 `StateFlow` 가 아님, 바꿀 수 있는 상태 공개, 화면(composable)이 부수효과를 직접 실행, `<Name>Screen` 에 ViewModel 전달, 이벤트 함수 이름이 "무슨 일이 일어났는가" 형식이 아님, ViewModel 이 다른 ViewModel 을 참조.
-4. **모듈 경계**: 의존 규칙 표 위반, Repository 인터페이스에 Android 프레임워크·라이브러리 타입 노출, 구현 클래스가 `internal` 이 아님, 모듈 `build.gradle.kts` 에서 convention plugin 우회·빌드 설정 덮어쓰기, 모듈 경계 검사·lint 규칙을 억제로 우회.
+2. **코루틴·수명 주기**: `viewModelScope` 밖에서 도는 장기 작업, `GlobalScope`, `collectAsStateWithLifecycle()` 대신 `collectAsState()`, 주입하지 않고 하드코딩한 `Dispatchers`, 메인 스레드를 막는 작업(composable·그리기 단계에서 그림·글꼴 디코딩 포함), 취소·재진입 때 남는 상태. 그리기 자원 디코딩은 데이터 레이어가 아니라 UI 라이브러리에서 하되 생성자로 주입한 디스패처로 메인 밖에서 하는지 본다 (CONVENTIONS §2 "UI 쪽 그리기 자원 디코딩").
+3. **단방향 흐름**: UiState 가 단일 읽기 전용 `StateFlow` 가 아님, 바꿀 수 있는 상태 공개, 화면(composable)이 부수효과를 직접 실행(읽기 전용 환경 조회의 범위를 넘는 것 포함: 설정 쓰기, 리스너 등록, 읽은 값으로 저장·비즈니스 판단, 목록 밖 값. ARCHITECTURE §1 "읽기 전용 환경 조회"), `<Name>Screen` 에 ViewModel 전달, 이벤트 함수 이름이 "무슨 일이 일어났는가" 형식이 아님, ViewModel 이 다른 ViewModel 을 참조.
+4. **모듈 경계**: 의존 규칙 표 위반(모듈 경계 검사가 보지 않는 "리뷰" 칸 포함: UI 라이브러리의 데이터 레이어 저장 모듈 의존, 데이터 레이어의 UI 라이브러리 의존), UI 라이브러리에 화면·ViewModel 두기, Repository 인터페이스에 Android 프레임워크·라이브러리 타입 노출, 구현 클래스가 `internal` 이 아님, 모듈 `build.gradle.kts` 에서 convention plugin 우회·빌드 설정 덮어쓰기, 모듈 경계 검사·lint 규칙을 억제로 우회.
 5. **제품 약속**: docs/PRODUCT.md §1 약속과 §2 결정을 어기는 코드, §3 프로젝트 규칙 위반 (허용되지 않은 네트워크·외부 전송, 민감 정보 로그, 합의 없는 서드파티 SDK).
 6. **테스트**: CONVENTIONS §3 이 요구하는 테스트의 누락, 실제 기기 데이터·권한에 의존하는 테스트.
 7. **문서 정합성**: CONVENTIONS §5 "리뷰 기준"의 문서 불일치. 이번 변경과 관련된 문서 줄은 문서 범위를 바뀐 타입·함수·동작 이름과 바뀐 규칙의 핵심 문구로 grep 해서 찾는다.

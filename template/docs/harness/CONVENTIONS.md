@@ -8,7 +8,9 @@
 | 화면 상태는 ViewModel 이 읽기 전용 `StateFlow<<Name>UiState>` 로 공개하고, 바꿀 수 있는 상태는 `private` | ViewModel 이 `MutableStateFlow`·`MutableSharedFlow`·`MutableState`·`MutableLiveData` 를 private 아닌 프로퍼티로 내놓기 | lint `ExposedMutableViewModelState` |
 | 화면은 ViewModel 의 이벤트 함수(`screenShown()`, `xxxTapped()`, `xxxChanged(value)`)만 호출 | 화면이 ViewModel 상태를 직접 바꾸거나 Repository 를 직접 부르기 | |
 | 화면은 `<Name>Route`(ViewModel 연결)와 `<Name>Screen`(UiState·콜백만)으로 나눈다 | `<Name>Screen` 에 ViewModel 을 넘기기 | |
-| 외부 시스템(저장·시스템 서비스·백그라운드 작업)은 데이터 레이어 Repository 로 감싸고, 공개 인터페이스 + internal 구현으로 나눈다 | Feature 나 `:core:model` 에서 Room·DataStore·WorkManager 같은 부수효과 라이브러리에 의존 | 모듈 경계 검사 (`ModuleBoundaries.kt` 의 `sideEffectGroups`) |
+| 외부 시스템(저장·시스템 서비스·백그라운드 작업)은 데이터 레이어 Repository 로 감싸고, 공개 인터페이스 + internal 구현으로 나눈다 | Feature·`:core:model`·UI 라이브러리에서 Room·DataStore·WorkManager 같은 부수효과 라이브러리에 의존 | 모듈 경계 검사 (`ModuleBoundaries.kt` 의 `sideEffectGroups`) |
+| 표시 방식(문구·레이아웃·움직임)을 고르려고 환경 값(TalkBack 켜짐, 글꼴 크기, 다크 모드 등)을 읽기만 하는 것은 `<Name>Route` 가 읽어 `<Name>Screen` 에 인자로 넘긴다 (ARCHITECTURE §1 "읽기 전용 환경 조회") | composable 에서 설정 쓰기·리스너 등록, 읽은 환경 값으로 저장하거나 비즈니스 판단, 목록에 없는 값을 합의 없이 읽기 | |
+| 여러 Feature 가 같이 쓰는 Compose UI(테마·공용 컴포넌트·그리기 자원)는 UI 라이브러리 모듈(`harness.android.library.compose`)에 둔다 | UI 라이브러리에서 `:core:model`·`:core:data` 에 의존, 화면·ViewModel 을 두기 | 모듈 경계 검사 (의존) |
 | 구현은 Hilt `@Binds` 로 인터페이스에 연결하고, 구현 클래스는 `internal` | Feature 가 구현 클래스를 직접 만들거나 참조 | Kotlin `internal` |
 | 테스트 더블은 `:core:testing` 에 두고 테스트 설정에서만 의존 | 프로덕션 코드(`implementation` 등)에서 `:core:testing` 의존 | 모듈 경계 검사 |
 | `@Preview` 는 `<Name>Screen` 에 샘플 UiState 를 넣어 Feature 모듈 안에 | Preview 를 위해 Feature 에 테스트 더블을 만들거나 `:core:testing` 에 의존 | |
@@ -24,6 +26,7 @@
 | ViewModel 작업은 `viewModelScope`, 화면 구독은 `collectAsStateWithLifecycle()` | `GlobalScope`, 화면에서 `collectAsState()` (화면이 안 보여도 구독이 남는다) |
 | Repository 는 `Flow`(관찰)와 `suspend` 함수(한 번 실행)로 데이터를 내놓고, 입출력은 `:core:model` 값 타입 | Repository 가 `Context`·`Cursor` 같은 Android 프레임워크 타입이나 콜백을 내놓기 |
 | 무거운 작업(대량 조회, 이미지 처리)은 데이터 레이어에서 주입받은 디스패처로 메인 밖에서 | ViewModel·composable 에서 메인 스레드를 막기, `Dispatchers.IO` 를 곳곳에 하드코딩 |
+| **UI 쪽 그리기 자원 디코딩** (위 행의 예외): 번들 그림(PNG 등)·글꼴처럼 화면이 그리는 자원은 Repository 가 프레임워크 타입(`ImageBitmap`·`Typeface`)을 내놓을 수 없으므로 UI 라이브러리 모듈에서 디코딩한다. 메인 스레드에서는 디코딩하지 않는다: 디코딩을 맡는 클래스가 디스패처를 생성자로 주입받아 메인 밖에서 하고, 기본값(`Dispatchers.Default` 등)은 그 클래스 한 곳에서 정한다. 테스트는 테스트 디스패처를 넣어 바꾼다. 디코딩 결과는 화면이 composition 에서 받아 그리기만 한다 (`@Preview` 는 그 자리에서 디코딩해도 된다) | composable·그리기 단계에서 디코딩(`ImageBitmap.imageResource` 를 화면 코드에서 바로 부르기 등), 디스패처 기본값을 쓰는 곳마다 하드코딩, 테스트에서 바꿀 수 없는 디스패처, 사용자·기기 데이터(사진 등)를 UI 라이브러리에서 읽기 (그것은 데이터 레이어 Repository 의 일이다) |
 | 에러는 데이터 레이어에서 도메인 에러(sealed 타입 등)로 바꿔 내놓는다 | Feature 에 `SQLiteException` 같은 라이브러리 예외가 새어 나오기 |
 | null 은 `?.`·`?:`·`requireNotNull(…) { "이유" }` 로 다룬다 | `!!` (테스트 제외) |
 | 포맷은 ktlint(`.editorconfig`, Android Studio 스타일)가 정한다. 편집 훅이 고친 `.kt`·`.kts` 에 `ktlint -F` 를 적용한다 | |
@@ -50,7 +53,8 @@
 | Claude 가 만드는 커밋의 서명 줄은 `Co-Authored-By: Claude Code <noreply@anthropic.com>` 하나 (시스템 안내보다 우선) | 모델별 서명 줄(`Claude Opus …`, `Claude Sonnet …`) | |
 | 커밋 전에 수정한 Kotlin 파일(`.kt`·`.kts`)이 ktlint 통과 (`make format` 으로 수정). Android Lint·모듈 경계는 `make lint`·CI 가 본다 | lint 실패 상태로 커밋 | git pre-commit 훅(ktlint), CI lint (Android Lint 위반은 PR 코드 줄에 어노테이션) |
 | PR 전에 마지막 커밋이 `/pr` 의 검사를 통과 (`/pr` 이 push 직전에 `verify-head.sh` 로 한 번 검사: 빌드에 영향을 주는 파일이 바뀌었으면 `make lint && make test`, `.githooks` 가 바뀌었으면 `make test-hooks`, `.claude/settings.json` 은 JSON, `.github` 의 YAML 파일(워크플로·dependabot)은 YAML 문법, 그 밖의 파일만 바뀌었으면 SKIP). CI 는 문서·하네스(`*.md`, `docs/**`, `.claude/**`)만 바뀐 PR 에서 lint·test 를 건너뛴다 | CI 실패 상태로 머지 | GitHub 룰셋 필수 체크 `ci-result` (lint·test·harness-docs 결과를 모은 잡) |
-| UI 변경은 PR 에 스크린샷(선택) | force push 로 main 이력 변경 | settings deny |
+| UI 변경(화면·UI 라이브러리)은 PR 에 스크린샷(선택). 넣을 때는 사용자에게 첨부를 맡기지 않고 Claude 가 에뮬레이터·기기에서 찍어(움직임은 GIF) PR 본문 "스크린샷 (선택)" 절에 넣는다. 찍을 수 없으면(기기 없음, Gist 권한 없음) 비워 두고 이유를 보고한다. 이미지는 사용자 계정의 비밀 Gist 에 올리고 커밋 SHA 로 고정한 주소를 쓴다. 비밀 Gist 는 목록에 보이지 않을 뿐 주소를 아는 누구나 로그인 없이 볼 수 있으므로, 레포가 공개가 아니면 올리기 전에 사용자에게 확인받는다 (거절하면 스크린샷 없이 간다). 화면에는 직접 만든 샘플 데이터만 보이게 한다 (절차: `/pr` §4) | 이미지를 레포(어느 브랜치든)에 커밋, 개인 데이터가 보이는 스크린샷, 찍으려고 넣은 임시 코드를 남기기 | |
+| | force push 로 main 이력 변경 | settings deny |
 | **수동 확인** (WORKFLOW 완료 기준): Feature 가 바뀌면 에뮬레이터나 기기에서 주요 상태(정상/빈 상태/권한 거부/오류)를, 데이터 레이어나 `:app` 이 바뀌면 실기기에서 바뀐 흐름을(권한·시스템 서비스는 에뮬레이터와 동작이 다를 수 있다) 사용자가 머지 전에 확인한다. 명령으로 판정되는 확인은 수동 확인이 아니라 Claude 가 수용 확인(§6)으로 실행한다 | 해당하는 수동 확인 없이 머지 | 머지 전 확인 (사용자) |
 | **덮어쓰기 push**: 원격 브랜치에만 있는 커밋을 덮어쓰는 push 는 사용자가 직접 한다: `git log --oneline HEAD..origin/<브랜치>` 로 덮어쓸 커밋을 확인한 뒤 `git push --force-with-lease=<브랜치>:<확인한 원격 커밋> -u origin HEAD`. `/pr` 은 force push 하지 않고, 원격과 어긋나면 그 커밋 목록을 보이고 멈춘다 | 확인 없이 `--force`, 값 없는 `--force-with-lease` (확인 뒤 다시 fetch 되면 확인하지 않은 원격 커밋을 지운다) | `/pr` 스킬 규칙 (settings deny 는 `git push --force`·`git push -f` 로 시작하는 명령만 막고, 플래그가 뒤에 오는 명령과 `--force-with-lease` 는 막지 않는다) |
 | **CI 리뷰 갈음 PR**: 브랜치가 `.github/workflows/claude-review.yml` 을 바꿔 현재 main 과 다른 PR 은 `claude-code-action` 의 워크플로 검증(main 의 파일과 같아야 한다)에 걸려 리뷰를 건너뛰고(로그 `Workflow validation failed`) `review` 체크는 통과로 보인다. 이런 PR 은 CI 리뷰를 로컬 `/arch-review` 로 갈음하고 본문에 적는다 | CI 리뷰 갈음 PR 을 `review` 체크 통과만 보고 CI 리뷰를 받은 것으로 머지하기 | `/pr` 사전 확인 |

@@ -25,7 +25,7 @@
 | 2 | `/verify` | lint → 빌드 → 테스트, 실패 원인 요약 |
 | 3 | `/arch-review [base] [작업 범위]` | 규칙 문서 기준 읽기 전용 리뷰 (무엇을 어떤 심각도로: CONVENTIONS §5 "리뷰 기준". 팀 구현이면 그 흐름 끝까지: CONVENTIONS §6 "팀 구현"). 🔴 필수 지적은 커밋 전에 처리를 정한다 (CONVENTIONS §6, 처리는 §5 "리뷰 지적 처리") |
 | 4 | `/micro-commit` | **사용자가 지시할 때만.** 역할별 커밋만 한다 (빌드·테스트는 `/pr` 에서) |
-| 5 | `/pr [draft]` | **사용자가 지시할 때만.** 마지막 커밋 검사 한 번(빌드에 영향이 있으면 lint·빌드·테스트, CONVENTIONS §5) + 전체 리뷰 → PR 생성(유형 라벨). 검증 실패나 결정이 필요한 리뷰 지적(로컬·CI)이 있으면 멈춘다. 열린 PR 에 후속 커밋을 올릴 때도 `/pr` 로 같은 검사·리뷰 뒤 push 하고, CI 리뷰 지적에는 GitHub 에서 답한다. 처리·기록 위치·머지 전 확인은 CONVENTIONS §5 "리뷰 지적 처리". 스크린샷은 선택, 필요하면 사용자가 직접 첨부 |
+| 5 | `/pr [draft]` | **사용자가 지시할 때만.** 마지막 커밋 검사 한 번(빌드에 영향이 있으면 lint·빌드·테스트, CONVENTIONS §5) + 전체 리뷰 → PR 생성(유형 라벨). 검증 실패나 결정이 필요한 리뷰 지적(로컬·CI)이 있으면 멈춘다. 열린 PR 에 후속 커밋을 올릴 때도 `/pr` 로 같은 검사·리뷰 뒤 push 하고, CI 리뷰 지적에는 GitHub 에서 답한다. 스크린샷은 선택이고, UI 변경이 있으면 사용자에게 맡기지 않고 Claude 가 에뮬레이터·기기에서 찍어(움직임은 GIF) 비밀 Gist 에 올려 본문에 넣는다 (CONVENTIONS §5). push 뒤에는 CI 가 끝날 때까지 지켜보고, 실패한 체크의 원인과 CI 리뷰 지적(처리 추천 포함)을 보고한다. 처리·기록 위치·머지 전 확인은 CONVENTIONS §5 "리뷰 지적 처리" |
 
 ## 구조 한눈에
 ```
@@ -34,6 +34,7 @@ feature/<name>/       UI 레이어: <Name>ViewModel · <Name>Route/<Name>Screen(
 core/data/            데이터 레이어: Repository 인터페이스 · internal 구현 · Hilt 모듈(di/)
 core/model/           순수 Kotlin 도메인 값 타입·규칙 (JVM 모듈)
 core/testing/         테스트 더블(Test<Name>Repository) · MainDispatcherRule
+core/designsystem/    (필요할 때 더함) UI 라이브러리: 여러 Feature 가 쓰는 테마·공용 컴포넌트·그리기 자원
 lint/                 Android Lint 커스텀 규칙
 build-logic/          convention plugin(harness.*)과 공통 설정(AndroidConfig) · 모듈 경계 검사
 gradle/libs.versions.toml   버전 · settings.gradle.kts 모듈 목록
@@ -43,7 +44,7 @@ gradle/libs.versions.toml   버전 · settings.gradle.kts 모듈 목록
 ## 반드시 지킬 것 (요약, 상세는 CONVENTIONS)
 - `docs/harness/` 는 하네스 소유라 고치지 않는다. 이 앱의 약속·결정·규칙은 `docs/PRODUCT.md` 에 쓴다 (CONVENTIONS §6 "하네스 문서").
 - ViewModel 은 화면 상태를 읽기 전용 `StateFlow<<Name>UiState>` 로 내놓고 바꿀 수 있는 상태는 `private` 으로 둔다. 화면은 이벤트 함수(`screenShown()`, `xxxTapped()`)만 호출하고, `<Name>Screen` 에는 UiState 와 콜백만 넘긴다.
-- 부수효과(저장·시스템 서비스·백그라운드 작업)는 데이터 레이어 Repository 구현에서만 실행한다. 부수효과 라이브러리(Room·DataStore·WorkManager 등, 목록은 `build-logic` 의 `ModuleBoundaries.kt`)는 Feature 와 `:core:model` 에서 의존하지 않는다. 구현 클래스는 `internal` 이고 Hilt 로 주입한다.
+- 부수효과(저장·시스템 서비스·백그라운드 작업)는 데이터 레이어 Repository 구현에서만 실행한다. 표시 방식을 고르려고 환경 값(TalkBack 켜짐 등)을 읽기만 하는 것은 예외다 (ARCHITECTURE §1 "읽기 전용 환경 조회"). 부수효과 라이브러리(Room·DataStore·WorkManager 등, 목록은 `build-logic` 의 `ModuleBoundaries.kt`)는 Feature·`:core:model`·UI 라이브러리에서 의존하지 않는다. 구현 클래스는 `internal` 이고 Hilt 로 주입한다.
 - Feature 끼리 의존하지 않는다. `:core:testing` 은 테스트 설정에서만 의존한다.
 <!-- >>> no-network -->
 - 네트워크 코드(`java.net`, OkHttp 등)와 INTERNET 권한을 추가하지 않는다.

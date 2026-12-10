@@ -61,6 +61,7 @@ mise install && make lint && make test
 - `git update-ref -d refs/harness/base && git update-ref -d refs/harness/target`
 - 아래를 한 블록으로 보고한다:
   - 가져온 버전 (`<from> → <버전>`), 바뀐 파일 수
+  - 이 구간의 변경 기록: `<harness>/CHANGELOG.md` 에서 `<from>` 보다 새롭고 `<버전>` 까지인 항목의 요약 (특히 "업데이트 때 할 일")
   - 충돌 파일과 정리 방식 (파일마다 한 줄), 사용자에게 물어 정한 것
   - 옮긴 프로젝트 수정 (옛 파일 → PRODUCT 절), 하네스에 반영할 것으로 보고한 것
   - 채운 자리 표시

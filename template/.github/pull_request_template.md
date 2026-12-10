@@ -11,4 +11,4 @@
 <!-- verify-head.sh PASS(검사 항목) 또는 SKIP. 리뷰 지적 처리·합의 줄 (형식: CONVENTIONS §5 "리뷰 지적 처리", §3), CI 리뷰 갈음 PR 이면 CI 리뷰 건너뜀 줄 (CONVENTIONS §5 "CI 리뷰 갈음 PR" 행). -->
 
 ## 스크린샷 (선택)
-<!-- UI 변경이 있으면 첨부. 에뮬레이터 또는 실기기 화면, Compose 미리 보기. -->
+<!-- UI 변경이 있으면 Claude 가 에뮬레이터·기기에서 찍어(움직임은 GIF) 비밀 Gist 에 올리고, 커밋 SHA 로 고정한 주소를 ![설명](https://gist.githubusercontent.com/<user>/<id>/raw/<sha>/<파일>) 로 넣는다 (사용자가 직접 첨부하지 않는다. CONVENTIONS §5, 절차: /pr §4). 이미지는 레포에 커밋하지 않고, 화면에는 직접 만든 샘플 데이터만 보인다. 비밀 Gist 는 주소를 아는 누구나 볼 수 있어 공개 레포가 아니면 올리기 전에 사용자에게 확인받는다. 비워 둘 수 있다. -->

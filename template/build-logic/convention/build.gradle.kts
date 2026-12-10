@@ -37,8 +37,12 @@ gradlePlugin {
             implementationClass = "harness.AndroidFeatureConventionPlugin"
         }
         register("androidLibrary") {
-            id = libs.plugins.harness.android.library.get().pluginId
+            id = libs.plugins.harness.android.library.asProvider().get().pluginId
             implementationClass = "harness.AndroidLibraryConventionPlugin"
+        }
+        register("androidLibraryCompose") {
+            id = libs.plugins.harness.android.library.compose.get().pluginId
+            implementationClass = "harness.AndroidLibraryComposeConventionPlugin"
         }
         register("jvmLibrary") {
             id = libs.plugins.harness.jvm.library.get().pluginId

@@ -4,6 +4,7 @@
 # 사용: verify-head.sh [base]   (기본: origin/main)
 #   - template/·scripts/·.mise.toml: scripts/test-template.sh (샘플 앱 생성 → lint → 빌드 → 테스트)
 #   - template/·scripts/·skills/ 가 바뀌었는데 plugin.json version 이 그대로면: FAIL (설치된 플러그인이 갱신되지 않는다)
+#   - version 이 바뀌었는데 CHANGELOG.md 에 그 버전 제목(`## <version>`)이 없으면: FAIL
 #   - *.sh: bash -n, *.json(.claude-plugin·settings.json): jq, 워크플로: YAML 문법
 #   - 그 외(README 등)만 바뀌었으면: SKIP
 # 작업 트리에서 그대로 실행하므로 커밋되지 않은 변경이 없어야 HEAD 를 검사한 것이 된다.
@@ -25,6 +26,12 @@ if grep -Eq '^(template/|scripts/|skills/)' <<<"$files"; then
     echo "FAIL  $subject (plugin.json version 이 $base 와 같음: $new. 사용자에게 보이는 변경이면 올린다)"
     exit 1
   fi
+fi
+new=$(jq -r .version .claude-plugin/plugin.json)
+if [[ $(git show "$base:.claude-plugin/plugin.json" 2>/dev/null | jq -r .version) != "$new" ]] &&
+  ! grep -Eq "^## ${new//./\\.}( |$)" CHANGELOG.md 2>/dev/null; then
+  echo "FAIL  $subject (CHANGELOG.md 에 '## $new' 항목이 없음. 버전을 올리면 변경 기록을 쓴다)"
+  exit 1
 fi
 
 checks=()
