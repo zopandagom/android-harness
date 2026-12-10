@@ -1,6 +1,6 @@
 ---
 name: pr
-description: 현재 기능 브랜치로 android-harness PR 을 만들거나, 이미 열린 PR 에 후속 커밋을 올린다. PR 전에 마지막 커밋 검증(verify-head.sh — 템플릿 생성·lint·빌드·테스트, 플러그인 버전 확인)과 레포 규칙 리뷰(서브에이전트)를 돌리고, 실패나 지적이 있으면 멈춰서 보고한다. 사용자가 /pr 을 지시할 때만 사용한다.
+description: 현재 기능 브랜치로 android-harness PR 을 만들거나, 이미 열린 PR 에 후속 커밋을 올린다. PR 전에 마지막 커밋 검증(verify-head.sh — 템플릿 생성·lint·빌드·테스트, 플러그인 버전·CHANGELOG 확인)과 레포 규칙 리뷰(서브에이전트)를 돌리고, 실패나 지적이 있으면 멈춰서 보고한다. push 뒤에는 CI 가 끝날 때까지 지켜보고 실패 원인과 CI 리뷰 지적을 보고한다. 사용자가 /pr 을 지시할 때만 사용한다.
 argument-hint: "[draft]"
 ---
 
@@ -97,5 +97,17 @@ git push origin HEAD
   gh api -X POST repos/{owner}/{repo}/pulls/<N>/comments/<comment id>/replies -f body=<내용>
   ```
 
-## 6. 보고
-PR 링크, 제목, 라벨, 검증·리뷰 요약(verify-head 결과, 필수 0 · 권장 N, 반영·보류)을 한 블록으로. push 했으면 "CI 리뷰 요약(`## Claude 리뷰`)이 올라오면 확인하고, 새 지적이 있으면 /pr 을 다시 실행해 처리한다"고 안내한다 (초안 PR 은 "준비 완료로 바꾼 뒤". 초안에서는 CI 리뷰가 돌지 않는다. `claude-review.yml` 을 바꾼 PR 은 CI 리뷰가 건너뛰어진다고 적는다). 머지는 하지 않는다. 머지 뒤 `/plugin marketplace update` 로 설치본이 갱신된다는 것을 덧붙인다.
+## 6. CI 지켜보기
+push 했으면 CI(`Template` 의 `generate-and-test`, `Claude Review` 의 `review`)가 끝날 때까지 지켜본다. 아래를 Bash `run_in_background: true`, `timeout: 3600000`(1시간)으로 띄우고, 끝났다는 알림이 오면 이어 간다.
+```bash
+# push 직후에는 새 head 의 체크가 아직 없을 수 있다. 체크가 생길 때까지 기다린 뒤 모두 끝날 때까지 지켜본다
+for _ in $(seq 30); do n=$(gh pr checks <N> --json name --jq length 2>/dev/null) && [ "${n:-0}" -gt 0 ] && break; sleep 10; done
+gh pr checks <N> --watch --interval 30 >/dev/null 2>&1
+gh pr checks <N> --json name,workflow,bucket,state,link,startedAt
+```
+- `--watch` 의 종료 코드는 쓰지 않고 마지막 JSON 의 `bucket`(`pass`·`fail`·`pending`·`skipping`·`cancel`)으로 판정한다.
+- 실패한 체크는 `link` 의 `/runs/<run id>/` 로 `gh run view <run id> --log-failed | tail -n 150` 을 읽어 원인(실패한 단계, 오류 원문 몇 줄, 로컬 재현 명령 `scripts/test-template.sh` 등)을 요약한다.
+- `review` 가 끝났으면(초안·`claude-review.yml` 변경 PR 제외) §2 "CI 리뷰 결과 모으기" 1~3 으로 지적을 모아 §2-4 처럼 표와 항목별 고칠 방법(또는 보류 이유)을 보인다. 이 단계에서는 고치거나 답하지 않는다. 사용자가 정한 뒤 /pr 을 다시 실행해 처리한다.
+
+## 7. 보고
+PR 링크, 제목, 라벨, 검증·리뷰 요약(verify-head 결과, 필수 0 · 권장 N, 반영·보류)을 한 블록으로. push 했으면 §6 결과(체크마다 결과 한 줄, 실패 원인, CI 리뷰 지적 표)를 붙이고, 새 지적이 있으면 "처리를 정해 주시면 /pr 을 다시 실행해 처리합니다"라고 안내한다 (초안 PR 은 CI 리뷰가 돌지 않으므로 "준비 완료로 바꾼 뒤 /pr 을 다시 실행"한다고 적는다. `claude-review.yml` 을 바꾼 PR 은 CI 리뷰가 건너뛰어진다고 적는다). 머지는 하지 않는다. 머지 뒤 `/plugin marketplace update` 로 설치본이 갱신된다는 것을 덧붙인다.

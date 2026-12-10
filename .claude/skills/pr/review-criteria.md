@@ -13,7 +13,7 @@
 - **`>>> no-network` 블록**: 새로 네트워크 관련 줄을 넣었다면 블록 안에 있고, `--allow-network` 변형에서 지워져도 문서·설정·포맷·컴파일이 성립하는가.
 - **문서 일치**: 바꾼 동작을 설명하는 다른 곳(템플릿 `CLAUDE.md`·`docs/`·`.claude/skills`, README, 루트 `CLAUDE.md`, `skills/new-android-app/SKILL.md`, 스크립트 주석)이 같은 내용으로 맞춰졌는가. 같은 규칙을 다시 적은 줄(리뷰 스킬·CI 프롬프트)도 핵심 문구로 검색해 본다.
 - **생성 프로젝트에서 동작**: 템플릿의 셸 스크립트·훅·워크플로가 토큰 치환 뒤에도 맞는가. `scripts/test-template.sh` 가 거치지 않는 경로(예: 새 Repository·저장 모듈 추가, 기기 UI 테스트, `publish.sh`)가 있으면 그 점을 🟡 로 알린다.
-- **플러그인 버전**: `template/`·`scripts/`·`skills/` 를 바꿨으면 `.claude-plugin/plugin.json` 의 `version` 을 올렸는가.
+- **플러그인 버전**: `template/`·`scripts/`·`skills/` 를 바꿨으면 `.claude-plugin/plugin.json` 의 `version` 을 올렸는가. 올렸으면 `CHANGELOG.md` 의 그 버전 항목이 이번 변경(생성된 프로젝트에 바뀌는 것, 업데이트 때 할 일)과 맞는가.
 
 ## 심각도
 - 🔴 필수: 버그, 위 점검 항목 위반, 실패해도 통과하는 경로(재현을 들 수 있을 때), 바꾼 동작과 다르게 설명하는 문서.
