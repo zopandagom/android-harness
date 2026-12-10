@@ -96,6 +96,7 @@ git log --format=%s origin/main..HEAD | sed -E 's/^([a-z]+)(\([^)]*\))?!?:.*/\1/
 
 ### 스크린샷
 UI 변경은 화면에 보이는 것이 바뀌는 변경이다: `git diff --name-only origin/main...HEAD` 에 Feature·`:app`·UI 라이브러리(ARCHITECTURE §2 모듈 종류)의 `src/main` 이 있고, 그 변경이 그리는 것(composable, 문자열·그림 리소스, 테마)을 바꾼다. 열린 PR 모드에서는 이번에 올릴 새 커밋에 UI 변경이 있을 때만 찍는다. 규칙은 CONVENTIONS §5 의 스크린샷 행이고, 아래는 절차다. 임시 파일은 세션 scratchpad(없으면 `mktemp -d`)에 둔다.
+0. 공개 범위: 이미지를 올리는 비밀 Gist 는 주소를 아는 누구나 로그인 없이 볼 수 있다. 찍기 전에 `gh repo view --json visibility --jq .visibility` 를 보고, `PUBLIC` 이 아니면(실패해 빈 값이어도) "공개 레포가 아니라 화면이 주소를 아는 사람에게 보일 수 있다"고 알리고 올릴지 묻는다. 거절하면 스크린샷 없이 진행한다. 열린 PR 모드에서 본문에 이미 Gist 주소가 있으면(이 PR 에서 동의했다) 다시 묻지 않는다.
 1. 기기: adb 는 PATH 에 없을 수 있으므로 `adb="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"` 로 부른다. `"$adb" devices` 에 `device` 상태가 없으면 `"${ANDROID_HOME:-$HOME/Library/Android/sdk}/emulator/emulator" -list-avds` 를 보이고 띄울지, 이번에는 스크린샷 없이 갈지 묻는다 (띄우면 Bash `run_in_background: true` 로 `emulator -avd <이름>`, `"$adb" wait-for-device` 뒤 `"$adb" shell getprop sys.boot_completed` 가 `1` 이 될 때까지 기다린다). 여러 대면 `-s <serial>` 로 하나를 고른다. 실기기에 개인 데이터(사진·연락처·계정)가 있어 화면에 보일 수 있으면 에뮬레이터를 쓴다.
 2. 빌드·설치·실행: `mise exec -- ./gradlew --console=plain -q :app:installDebug` (Makefile 처럼 `ANDROID_HOME` 이 없으면 `~/Library/Android/sdk`), `"$adb" shell am start -n __PACKAGE__/.MainActivity`.
 3. 보일 상태 열기: 조작은 `"$adb" shell input tap <x> <y>`·`input swipe`·`input text`, 좌표는 `"$adb" exec-out uiautomator dump /dev/tty` 의 `bounds` 로 찾는다. 화면에 보이는 데이터는 직접 만든 샘플만이다 (앱에서 샘플을 입력하거나, 테스트 더블과 같은 값). 조작만으로 열 수 없는 상태(오류·빈 상태·권한 거부 등)는 커밋하지 않는 임시 코드로 연다 (예: `MainActivity` 가 intent extra 를 읽어 샘플 UiState 로 `<Name>Screen` 을 그리는 분기, `am start … --es screen <이름>`). 임시 코드는 찍은 뒤 고친 파일은 `git restore <파일>`, 만든 파일은 지워 되돌리고 `git status --short` 가 비었는지 확인한다 (§1 에서 비어 있었다). 비지 않으면 멈추고 보고한다. 되돌린 뒤 다시 `:app:installDebug` 해 기기에 임시 빌드를 남기지 않는다.
@@ -115,7 +116,7 @@ UI 변경은 화면에 보이는 것이 바뀌는 변경이다: `git diff --name
    ffmpeg -loglevel error -y -i <dir>/rec.mp4 -vf "setpts=PTS/10,fps=20,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" -loop 0 <dir>/02-transition.gif
    ```
    찍은 이미지는 Read 로 열어 원하는 상태인지, 개인 데이터가 없는지 확인한다.
-5. 올리기: 사용자 계정의 비밀 Gist 하나에 PR 의 이미지를 모은다 (열린 PR 모드에서 본문에 이미 Gist 주소가 있으면 그 Gist 를 받아 파일을 더한다). 이미지는 레포(어느 브랜치든)에 커밋하지 않는다. 비밀 Gist 는 주소를 아는 누구나 로그인 없이 볼 수 있으므로, `gh repo view --json visibility --jq .visibility` 가 `PUBLIC` 이 아니면 올리기 전에 "비공개 레포의 화면이 주소를 아는 사람에게 보일 수 있다"고 알리고 올릴지 묻는다 (거절하면 스크린샷 없이 진행한다). `gh auth status` 의 토큰 범위에 `gist` 가 없으면 스크린샷 없이 진행하고, 보고에 `gh auth refresh -h github.com -s gist` 를 안내한다.
+5. 올리기: 사용자 계정의 비밀 Gist 하나에 PR 의 이미지를 모은다 (열린 PR 모드에서 본문에 이미 Gist 주소가 있으면 그 Gist 를 받아 파일을 더한다). 이미지는 레포(어느 브랜치든)에 커밋하지 않는다. `gh auth status` 의 토큰 범위에 `gist` 가 없으면 스크린샷 없이 진행하고, 보고에 `gh auth refresh -h github.com -s gist` 를 안내한다.
    ```bash
    user=$(gh api user --jq .login)
    printf '# %s PR 스크린샷\n' "$(gh repo view --json nameWithOwner --jq .nameWithOwner)" > <dir>/README.md
