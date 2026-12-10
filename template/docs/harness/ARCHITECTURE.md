@@ -108,15 +108,18 @@ flowchart TD
       Data[":core:data<br/>Repository"]
       Model[":core:model<br/>도메인 값 타입·규칙"]
       Testing[":core:testing<br/>테스트 더블"]
+      UI[":core:designsystem<br/>UI 라이브러리 (필요할 때)"]
     end
 
     App --> Home & Other
     App --> Data
+    App -.-> UI
     Home & Other --> Data
+    Home & Other -.-> UI
     Data --> Model
     Testing --> Data
 ```
-`:core:testing` 은 테스트 설정(`testImplementation` 등)에서만 연결한다. `:lint` 는 convention plugin 이 모든 모듈에 `lintChecks` 로 연결한다.
+`:core:testing` 은 테스트 설정(`testImplementation` 등)에서만 연결한다. 점선의 UI 라이브러리는 템플릿에 없고 필요할 때 더한다 (§3 "UI 라이브러리 모듈 추가"). `:lint` 는 convention plugin 이 모든 모듈에 `lintChecks` 로 연결한다.
 
 ### 모듈 종류
 | 종류 | 위치 (Gradle 경로) | convention plugin | 역할 |
@@ -126,6 +129,7 @@ flowchart TD
 | 데이터 | `core/data` (`:core:data`). 필요해지면 `:core:database`·`:core:datastore` 등 | `harness.android.library` + `harness.hilt` | 데이터 레이어. Repository 공개 인터페이스 + internal 구현 + Hilt 모듈 |
 | 모델 | `core/model` (`:core:model`) | `harness.jvm.library` | 순수 Kotlin 도메인 값 타입·규칙 |
 | 테스트 | `core/testing` (`:core:testing`) | `harness.android.library` | 테스트 더블(`Test<Name>Repository`)과 `MainDispatcherRule` |
+| UI 라이브러리 | `core/designsystem` (`:core:designsystem`) 등. 템플릿에 없고 필요할 때 더한다 | `harness.android.library.compose` (Compose 포함, Hilt·lifecycle·`:core:testing` 없음) | 여러 Feature 가 같이 쓰는 Compose UI: 테마·공용 컴포넌트·그리기 자원(번들 그림·글꼴). 화면·ViewModel 은 두지 않는다 |
 | Lint | `lint` (`:lint`) | 없음 (Kotlin JVM) | 이 앱의 Android Lint 커스텀 규칙 |
 
 - **Repository 인터페이스**: `:core:data` 의 공개 `interface`. 입출력은 `:core:model` 값 타입과 `Flow`·`suspend` 함수다. `Context`·`Cursor` 같은 Android 프레임워크 타입을 내놓지 않는다.
@@ -133,6 +137,7 @@ flowchart TD
 - **부수효과 라이브러리**(Room·DataStore·WorkManager·CameraX·Play 서비스·Firebase·결제 등, 목록은 `build-logic/convention/src/main/kotlin/harness/ModuleBoundaries.kt` 의 `sideEffectGroups`)는 데이터 레이어 모듈에서만 의존한다. 앱에 맞게 목록을 늘리거나 줄인다.
 - **테스트 더블**: `:core:testing` 의 `Test<Name>Repository`. 값을 직접 넣는 함수와 호출 기록을 둔다. 테스트에서 Hilt 없이 생성자로 넣는다.
 - **미리 보기**: `<Name>Screen` 은 상태와 콜백만 받으므로 Feature 모듈 안에서 샘플 UiState 로 `@Preview` 를 만든다. 테스트 더블이 필요 없어 Feature 모듈이 `:core:testing` 에 의존하지 않는다.
+- **UI 라이브러리**: 도메인 값(`:core:model`)·데이터 레이어(`:core:data`)·부수효과 라이브러리에 의존하지 않는다. 그릴 값은 Feature 가 UI 라이브러리의 타입이나 기본 타입으로 바꿔 인자로 넘긴다. 그리기 자원 디코딩은 CONVENTIONS §2 "UI 쪽 그리기 자원 디코딩"대로 한다.
 - **`:core:model`**: JVM 모듈이라 Android·Compose 를 쓸 수 없고, 다른 모듈에 의존하지 않는다. 여러 Repository 가 함께 쓰는 값 타입과 순수 규칙을 둔다.
 - 여러 ViewModel 이 같이 쓰는 비즈니스 로직이 생기면 구글 가이드의 도메인 레이어(UseCase)를 `:core:domain` 으로 더한다. 필요해지기 전에는 만들지 않는다.
 - 템플릿이 만든 `:feature:home` 과 `Greeting`·`GreetingRepository` 는 구조를 보여 주는 시작점이다. 앱에 맞는 화면·타입이 생기면 바꾸거나 지운다.
@@ -140,16 +145,19 @@ flowchart TD
 ### 의존 규칙
 `build-logic` 의 `ModuleBoundaries.kt` 가 Gradle 구성 단계에서 검사한다. 위반이 있으면 build·test·lint 어느 것도 돌지 않는다.
 
-| from ↓ / to → | `:feature:*` | `:core:data` 등 | `:core:model` | `:core:testing` |
-|---|---|---|---|---|
-| `:app` | ✅ | ✅ | ✅ | 테스트 설정에서만 |
-| `:feature:*` | ❌ | ✅ | ✅ | 테스트 설정에서만 |
-| `:core:data` 등 | ❌ | ✅ | ✅ | 테스트 설정에서만 |
-| `:core:model` | ❌ | ❌ | — | ❌ |
-| `:core:testing` | ❌ | ✅ | ✅ | — |
+| from ↓ / to → | `:feature:*` | `:core:data` 등 | `:core:model` | `:core:testing` | UI 라이브러리 |
+|---|---|---|---|---|---|
+| `:app` | ✅ | ✅ | ✅ | 테스트 설정에서만 | ✅ |
+| `:feature:*` | ❌ | ✅ | ✅ | 테스트 설정에서만 | ✅ |
+| `:core:data` 등 | ❌ | ✅ | ✅ | 테스트 설정에서만 | ❌ (리뷰) |
+| `:core:model` | ❌ | ❌ | — | ❌ | ❌ |
+| `:core:testing` | ❌ | ✅ | ✅ | — | ❌ (리뷰) |
+| UI 라이브러리 | ❌ | ❌ (`:core:data`. 그 밖의 데이터 레이어 모듈은 리뷰) | ❌ | 테스트 설정에서만 | ✅ (다른 UI 라이브러리) |
 
 - `:lint` 는 `lintChecks` 로만 연결한다.
-- 부수효과 라이브러리는 `:feature:*` 와 `:core:model` 에서 의존하지 않는다.
+- 부수효과 라이브러리는 `:feature:*`, `:core:model`, UI 라이브러리에서 의존하지 않는다.
+- UI 라이브러리는 `harness.android.library.compose` 를 적용한 것으로 알아본다 (경로는 앱마다 다르다).
+- 데이터 레이어와 `:core:testing` 은 UI 라이브러리를 쓰지 않는다. Repository 는 그리기 타입(`ImageBitmap` 등)을 내놓지 않는다 (리뷰).
 <!-- >>> no-network -->
 - 네트워크 라이브러리(OkHttp·Retrofit·Ktor·Volley·gRPC)는 어느 모듈에도 넣지 않는다 (docs/PRODUCT.md §2).
 <!-- <<< no-network -->
@@ -192,6 +200,24 @@ flowchart TD
 4. 쓰는 데이터 레이어 모듈(`:core:data`)의 `dependencies` 에 `implementation(project(":core:database"))`.
 5. `make test`.
 
+### UI 라이브러리 모듈 추가 (예: designsystem)
+여러 Feature 가 같은 테마·컴포넌트·그리기 자원을 쓰게 될 때 더한다. 화면·ViewModel 이 있으면 Feature 다.
+1. `settings.gradle.kts` 에 `include(":core:designsystem")`.
+2. `core/designsystem/build.gradle.kts`:
+   ```kotlin
+   plugins {
+       alias(libs.plugins.harness.android.library.compose)
+   }
+
+   android {
+       namespace = "__PACKAGE__.core.designsystem"
+   }
+   ```
+   `:core:model`·`:core:data`·부수효과 라이브러리는 의존하지 않는다 (모듈 경계 검사).
+3. 소스는 `core/designsystem/src/main/kotlin/<패키지 경로>/core/designsystem/`, 그림·글꼴은 `src/main/res/`, 순수 로직 테스트는 `src/test/kotlin/…` 에 둔다.
+4. 쓰는 Feature(와 테마를 거는 `:app`)의 `dependencies` 에 `implementation(project(":core:designsystem"))`.
+5. `make test`.
+
 ### Feature 추가 (예: onboarding)
 1. `settings.gradle.kts` 에 `include(":feature:onboarding")`.
 2. `feature/onboarding/build.gradle.kts`:
@@ -213,7 +239,7 @@ flowchart TD
 5. `make test`.
 
 ### UI 테스트 추가
-UI 테스트(기기에서 도는 `androidTest`)는 처음에 만들지 않는다. 화면 연결·이동처럼 ViewModel 테스트로 볼 수 없는 흐름을 확인해야 할 때 더한다. 의존성(Compose UI Test, AndroidX Test)과 `testInstrumentationRunner` 는 convention plugin 이 `:app`·`:feature:*` 에 미리 넣어 둔다.
+UI 테스트(기기에서 도는 `androidTest`)는 처음에 만들지 않는다. 화면 연결·이동처럼 ViewModel 테스트로 볼 수 없는 흐름을 확인해야 할 때 더한다. 의존성(Compose UI Test, AndroidX Test)과 `testInstrumentationRunner` 는 convention plugin 이 `:app`·`:feature:*`·UI 라이브러리에 미리 넣어 둔다.
 1. `<모듈>/src/androidTest/kotlin/<패키지 경로>/…` 에 테스트를 둔다. 상태와 콜백만 받는 `<Name>Screen` 을 `createComposeRule()` 로 띄운다:
    ```kotlin
    class HomeScreenTest {

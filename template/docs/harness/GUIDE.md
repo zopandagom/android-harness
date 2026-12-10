@@ -34,6 +34,7 @@ feature/<name>/       UI 레이어: <Name>ViewModel · <Name>Route/<Name>Screen(
 core/data/            데이터 레이어: Repository 인터페이스 · internal 구현 · Hilt 모듈(di/)
 core/model/           순수 Kotlin 도메인 값 타입·규칙 (JVM 모듈)
 core/testing/         테스트 더블(Test<Name>Repository) · MainDispatcherRule
+core/designsystem/    (필요할 때 더함) UI 라이브러리: 여러 Feature 가 쓰는 테마·공용 컴포넌트·그리기 자원
 lint/                 Android Lint 커스텀 규칙
 build-logic/          convention plugin(harness.*)과 공통 설정(AndroidConfig) · 모듈 경계 검사
 gradle/libs.versions.toml   버전 · settings.gradle.kts 모듈 목록
@@ -43,7 +44,7 @@ gradle/libs.versions.toml   버전 · settings.gradle.kts 모듈 목록
 ## 반드시 지킬 것 (요약, 상세는 CONVENTIONS)
 - `docs/harness/` 는 하네스 소유라 고치지 않는다. 이 앱의 약속·결정·규칙은 `docs/PRODUCT.md` 에 쓴다 (CONVENTIONS §6 "하네스 문서").
 - ViewModel 은 화면 상태를 읽기 전용 `StateFlow<<Name>UiState>` 로 내놓고 바꿀 수 있는 상태는 `private` 으로 둔다. 화면은 이벤트 함수(`screenShown()`, `xxxTapped()`)만 호출하고, `<Name>Screen` 에는 UiState 와 콜백만 넘긴다.
-- 부수효과(저장·시스템 서비스·백그라운드 작업)는 데이터 레이어 Repository 구현에서만 실행한다. 부수효과 라이브러리(Room·DataStore·WorkManager 등, 목록은 `build-logic` 의 `ModuleBoundaries.kt`)는 Feature 와 `:core:model` 에서 의존하지 않는다. 구현 클래스는 `internal` 이고 Hilt 로 주입한다.
+- 부수효과(저장·시스템 서비스·백그라운드 작업)는 데이터 레이어 Repository 구현에서만 실행한다. 표시 방식을 고르려고 환경 값(TalkBack 켜짐 등)을 읽기만 하는 것은 예외다 (ARCHITECTURE §1 "읽기 전용 환경 조회"). 부수효과 라이브러리(Room·DataStore·WorkManager 등, 목록은 `build-logic` 의 `ModuleBoundaries.kt`)는 Feature·`:core:model`·UI 라이브러리에서 의존하지 않는다. 구현 클래스는 `internal` 이고 Hilt 로 주입한다.
 - Feature 끼리 의존하지 않는다. `:core:testing` 은 테스트 설정에서만 의존한다.
 <!-- >>> no-network -->
 - 네트워크 코드(`java.net`, OkHttp 등)와 INTERNET 권한을 추가하지 않는다.

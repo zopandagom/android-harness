@@ -8,7 +8,9 @@
 | 화면 상태는 ViewModel 이 읽기 전용 `StateFlow<<Name>UiState>` 로 공개하고, 바꿀 수 있는 상태는 `private` | ViewModel 이 `MutableStateFlow`·`MutableSharedFlow`·`MutableState`·`MutableLiveData` 를 private 아닌 프로퍼티로 내놓기 | lint `ExposedMutableViewModelState` |
 | 화면은 ViewModel 의 이벤트 함수(`screenShown()`, `xxxTapped()`, `xxxChanged(value)`)만 호출 | 화면이 ViewModel 상태를 직접 바꾸거나 Repository 를 직접 부르기 | |
 | 화면은 `<Name>Route`(ViewModel 연결)와 `<Name>Screen`(UiState·콜백만)으로 나눈다 | `<Name>Screen` 에 ViewModel 을 넘기기 | |
-| 외부 시스템(저장·시스템 서비스·백그라운드 작업)은 데이터 레이어 Repository 로 감싸고, 공개 인터페이스 + internal 구현으로 나눈다 | Feature 나 `:core:model` 에서 Room·DataStore·WorkManager 같은 부수효과 라이브러리에 의존 | 모듈 경계 검사 (`ModuleBoundaries.kt` 의 `sideEffectGroups`) |
+| 외부 시스템(저장·시스템 서비스·백그라운드 작업)은 데이터 레이어 Repository 로 감싸고, 공개 인터페이스 + internal 구현으로 나눈다 | Feature·`:core:model`·UI 라이브러리에서 Room·DataStore·WorkManager 같은 부수효과 라이브러리에 의존 | 모듈 경계 검사 (`ModuleBoundaries.kt` 의 `sideEffectGroups`) |
+| 표시 방식(문구·레이아웃·움직임)을 고르려고 환경 값(TalkBack 켜짐, 글꼴 크기, 다크 모드 등)을 읽기만 하는 것은 `<Name>Route` 가 읽어 `<Name>Screen` 에 인자로 넘긴다 (ARCHITECTURE §1 "읽기 전용 환경 조회") | composable 에서 설정 쓰기·리스너 등록, 읽은 환경 값으로 저장하거나 비즈니스 판단, 목록에 없는 값을 합의 없이 읽기 | |
+| 여러 Feature 가 같이 쓰는 Compose UI(테마·공용 컴포넌트·그리기 자원)는 UI 라이브러리 모듈(`harness.android.library.compose`)에 둔다 | UI 라이브러리에서 `:core:model`·`:core:data` 에 의존, 화면·ViewModel 을 두기 | 모듈 경계 검사 (의존) |
 | 구현은 Hilt `@Binds` 로 인터페이스에 연결하고, 구현 클래스는 `internal` | Feature 가 구현 클래스를 직접 만들거나 참조 | Kotlin `internal` |
 | 테스트 더블은 `:core:testing` 에 두고 테스트 설정에서만 의존 | 프로덕션 코드(`implementation` 등)에서 `:core:testing` 의존 | 모듈 경계 검사 |
 | `@Preview` 는 `<Name>Screen` 에 샘플 UiState 를 넣어 Feature 모듈 안에 | Preview 를 위해 Feature 에 테스트 더블을 만들거나 `:core:testing` 에 의존 | |
@@ -24,6 +26,7 @@
 | ViewModel 작업은 `viewModelScope`, 화면 구독은 `collectAsStateWithLifecycle()` | `GlobalScope`, 화면에서 `collectAsState()` (화면이 안 보여도 구독이 남는다) |
 | Repository 는 `Flow`(관찰)와 `suspend` 함수(한 번 실행)로 데이터를 내놓고, 입출력은 `:core:model` 값 타입 | Repository 가 `Context`·`Cursor` 같은 Android 프레임워크 타입이나 콜백을 내놓기 |
 | 무거운 작업(대량 조회, 이미지 처리)은 데이터 레이어에서 주입받은 디스패처로 메인 밖에서 | ViewModel·composable 에서 메인 스레드를 막기, `Dispatchers.IO` 를 곳곳에 하드코딩 |
+| **UI 쪽 그리기 자원 디코딩** (위 행의 예외): 번들 그림(PNG 등)·글꼴처럼 화면이 그리는 자원은 Repository 가 프레임워크 타입(`ImageBitmap`·`Typeface`)을 내놓을 수 없으므로 UI 라이브러리 모듈에서 디코딩한다. 메인 스레드에서는 디코딩하지 않는다: 디코딩을 맡는 클래스가 디스패처를 생성자로 주입받아 메인 밖에서 하고, 기본값(`Dispatchers.Default` 등)은 그 클래스 한 곳에서 정한다. 테스트는 테스트 디스패처를 넣어 바꾼다. 디코딩 결과는 화면이 composition 에서 받아 그리기만 한다 (`@Preview` 는 그 자리에서 디코딩해도 된다) | composable·그리기 단계에서 디코딩(`ImageBitmap.imageResource` 를 화면 코드에서 바로 부르기 등), 디스패처 기본값을 쓰는 곳마다 하드코딩, 테스트에서 바꿀 수 없는 디스패처, 사용자·기기 데이터(사진 등)를 UI 라이브러리에서 읽기 (그것은 데이터 레이어 Repository 의 일이다) |
 | 에러는 데이터 레이어에서 도메인 에러(sealed 타입 등)로 바꿔 내놓는다 | Feature 에 `SQLiteException` 같은 라이브러리 예외가 새어 나오기 |
 | null 은 `?.`·`?:`·`requireNotNull(…) { "이유" }` 로 다룬다 | `!!` (테스트 제외) |
 | 포맷은 ktlint(`.editorconfig`, Android Studio 스타일)가 정한다. 편집 훅이 고친 `.kt`·`.kts` 에 `ktlint -F` 를 적용한다 | |

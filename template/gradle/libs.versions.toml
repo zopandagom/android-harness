@@ -59,5 +59,6 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 harness-android-application = { id = "harness.android.application" }
 harness-android-feature = { id = "harness.android.feature" }
 harness-android-library = { id = "harness.android.library" }
+harness-android-library-compose = { id = "harness.android.library.compose" }
 harness-jvm-library = { id = "harness.jvm.library" }
 harness-hilt = { id = "harness.hilt" }

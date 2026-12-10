@@ -2,7 +2,8 @@
 # 템플릿이 깨지지 않았는지 확인한다. 로컬과 CI(.github/workflows/template.yml)가 같이 쓴다.
 #   0. 하네스 업데이트: 사본 하네스로 만든 프로젝트에 다음 버전 변경을 update-app.sh 로 가져온다 (충돌 없음·충돌).
 #   1. 기본 변형(네트워크 금지): 생성 → 네트워크 규칙 확인 → make lint → make test(lint 규칙 테스트 포함)
-#      → 하네스 문서 보호 확인 → 모듈 경계 위반이 Gradle 구성 단계에서 실패하는지 확인.
+#      → 하네스 문서 보호 확인 → 모듈 경계 위반이 Gradle 구성 단계에서 실패하는지 확인
+#      (템플릿에 없는 UI 라이브러리 종류는 임시 모듈로 컴파일과 경계를 본다).
 #   2. 네트워크 허용 변형: 생성 → 네트워크 규칙이 빠졌는지 확인 → ktlint(블록을 지운 자리의 포맷) → build-logic·lint 모듈 컴파일과 lint 규칙 테스트.
 #      토큰·블록 표시 잔여는 new-app.sh 가 매번 검사한다.
 # 사용: test-template.sh [작업 디렉터리]   (기본: build/template-test)
@@ -103,6 +104,24 @@ boundary_check() {
   violate feature/home/build.gradle.kts 'implementation(project(":core:testing"))' ':core:testing 은 테스트 설정'
   violate feature/home/build.gradle.kts 'implementation("androidx.room:room-runtime:2.8.0")' '부수효과 라이브러리'
   violate core/data/build.gradle.kts 'implementation("com.squareup.okhttp3:okhttp:5.0.0")' '네트워크 라이브러리'
+
+  # UI 라이브러리(harness.android.library.compose): 템플릿에 없는 종류라 임시 모듈을 만들어 Compose 코드가 컴파일되는지,
+  # 도메인 값·데이터 레이어·부수효과 라이브러리 의존이 막히는지 본다. 확인 뒤 모듈을 지운다.
+  local ui="$p/core/designsystem" src="core/designsystem/src/main/kotlin/com/example/sampleapp/core/designsystem"
+  cp "$p/settings.gradle.kts" "$work/settings.orig"
+  echo 'include(":core:designsystem")' >>"$p/settings.gradle.kts"
+  mkdir -p "$p/$src"
+  printf '%s\n' 'plugins {' '    alias(libs.plugins.harness.android.library.compose)' '}' '' 'android {' \
+    '    namespace = "com.example.sampleapp.core.designsystem"' '}' '' 'dependencies {' '}' >"$ui/build.gradle.kts"
+  printf '%s\n' 'package com.example.sampleapp.core.designsystem' '' 'import androidx.compose.material3.Text' \
+    'import androidx.compose.runtime.Composable' '' '@Composable' 'fun Label(text: String) {' '    Text(text)' '}' >"$p/$src/Label.kt"
+  (cd "$p" && mise exec -- ./gradlew --console=plain -q :core:designsystem:compileDebugKotlin) ||
+    { echo "FAIL: UI 라이브러리 모듈(harness.android.library.compose)이 컴파일되지 않습니다." >&2; exit 1; }
+  violate core/designsystem/build.gradle.kts 'implementation(project(":core:model"))' 'UI 라이브러리는 도메인 값'
+  violate core/designsystem/build.gradle.kts 'implementation(project(":core:data"))' 'UI 라이브러리는 도메인 값'
+  violate core/designsystem/build.gradle.kts 'implementation("androidx.datastore:datastore-preferences:1.1.7")' '부수효과 라이브러리'
+  rm -rf "$ui"
+  mv "$work/settings.orig" "$p/settings.gradle.kts"
 }
 
 "$root/scripts/new-app.sh" --dest "$work/Sample" --name SampleApp --display-name "샘플 앱" --package com.example.sampleapp
