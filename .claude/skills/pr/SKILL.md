@@ -98,7 +98,7 @@ git push origin HEAD
   ```
 
 ## 6. CI 지켜보기
-push 했으면 CI(`Template` 의 `generate-and-test`, `Claude Review` 의 `review`)가 끝날 때까지 지켜본다. 아래를 Bash `run_in_background: true`, `timeout: 3600000`(1시간)으로 띄우고, 끝났다는 알림이 오면 이어 간다.
+push 했으면 CI(`Template` 의 `generate-and-test`, `Claude Review` 의 `review`)가 끝날 때까지 지켜본다. 아래를 Bash `run_in_background: true`, `timeout: 3600000`(1시간)으로 띄우고, 끝났다는 알림이 오면 이어 간다. 시간 초과로 끊기면 마지막 줄이 돌지 않으므로 `gh pr checks <N> --json name,workflow,bucket,state,link,startedAt` 를 한 번 더 돌려 `pending` 인 체크를 보고에 적는다.
 ```bash
 # push 직후에는 PR head 가 아직 이전 커밋이거나(이전 head 의 끝난 체크가 보인다) 새 head 의 체크가 없을 수 있다.
 # PR head 가 방금 push 한 커밋이 되고 체크가 생길 때까지 기다린 뒤 모두 끝날 때까지 지켜본다
